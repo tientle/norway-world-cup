@@ -1,7 +1,7 @@
 (() => {
   const $ = (selector) => document.querySelector(selector);
   const pct = (value) => `${Math.round(value * 100)}%`;
-  const state = { opponent: 'Brazil', friendlyWeight: 0.5, halfLife: 365 };
+  const state = { opponent: 'Brazil', friendlyWeight: 1, halfLife: 730 };
   const progress = $('#reading-progress');
   let scheduled = false;
   const updateProgress = () => {
@@ -14,11 +14,21 @@
   updateProgress();
   $('#ten-matches').innerHTML = Array.from({ length: 10 }, (_, i) => `<i aria-hidden="true" title="Illustrative tile ${i + 1}"></i>`).join('');
 
+  function renderValidation(d) {
+    const name = r => r.name === d.selected.name ? 'Selected weighted Poisson' : r.name;
+    const cells = (r,n) => `<tr><td>${n}</td><td>${(r.accuracy*100).toFixed(1)}%</td><td>${r.brier.toFixed(3)}</td><td>${r.log_loss.toFixed(3)}</td></tr>`;
+    $('#comparison-rows').innerHTML=d.comparison.map(r=>cells(r,name(r))).join('');
+    $('#validation-rows').innerHTML=d.validation.map(r=>cells(r,r.config.name)).join('');
+    $('#comparison-bars').innerHTML=d.comparison.map(r=>`<div class="validation-bar"><span>${name(r)}</span><strong>${(r.accuracy*100).toFixed(1)}%</strong><div><i style="width:${r.accuracy*100}%"></i></div></div>`).join('');
+    $('#validation-summary').textContent=`The selected model achieved ${(d.test.accuracy*100).toFixed(1)}% accuracy and ${((1-d.test.log_loss/d.comparison[0].log_loss)*100).toFixed(1)}% lower log loss than the historical-frequency baseline.`;
+    function calibration(){const rows=d.calibration.filter(r=>r.outcome===$('#calibration-outcome').value);const x=v=>50+360*v,y=v=>390-360*v;let s='<svg viewBox="0 0 450 445" role="img" aria-label="Calibration plot">';for(let i=0;i<=5;i++){let v=i/5;s+=`<path d="M50 ${y(v)} H410 M${x(v)} 30 V390" stroke="#e1e5ea"/><text x="42" y="${y(v)+4}" text-anchor="end" font-size="12">${i*20}%</text><text x="${x(v)}" y="410" text-anchor="middle" font-size="12">${i*20}%</text>`;}s+='<path d="M50 390 L410 30" stroke="#68778a" stroke-dasharray="5 5"/><text x="230" y="435" text-anchor="middle" font-size="13">Predicted probability</text><text transform="translate(12 210) rotate(-90)" text-anchor="middle" font-size="13">Observed frequency</text>';for(const r of rows)s+=`<circle cx="${x(r.predicted)}" cy="${y(r.observed)}" r="${3+Math.sqrt(r.n)/2}" fill="#a92e43" opacity=".8"><title>${pct(r.predicted)} predicted, ${pct(r.observed)} observed, n=${r.n}</title></circle>`;$('#calibration-chart').innerHTML=s+'</svg>';}
+    $('#calibration-outcome').addEventListener('change',calibration);calibration();
+  }
   fetch('data.json').then(response => {
     if (!response.ok) throw new Error(`Data unavailable (${response.status})`);
     return response.json();
   }).then(data => {
-    const base = data.scenarios.find(s => s.halfLife === 365 && s.friendlyWeight === 0.5);
+    const base = data.scenarios.find(s => s.halfLife === state.halfLife && s.friendlyWeight === state.friendlyWeight);
     if (!base) throw new Error('Default scenario is missing');
     $('#qualifying-list').innerHTML = data.qualifiers.map(g =>
       `<div class="qual-row"><span>${g.date.replace(', 2025', '')}</span><span>${g.opponent}</span><b>${g.for}–${g.against}</b></div>`).join('');
@@ -45,25 +55,13 @@
         const segment = document.createElement('div'); segment.className = name; segment.style.width = `${value * 100}%`; return segment;
       }));
       bar.setAttribute('aria-label', `Norway ${pct(win)}, draw ${pct(draw)}, ${state.opponent} ${pct(loss)}`);
-      // A quoted 90-minute win price is required; outright and advancement prices are different contracts.
-      const ledgers = data.marketOdds.map(q => {
-        const p = scenario.games[q.opponent]['Norway win'];
-        const breakEven = 1 / q.decimal;
-        const edge = p - breakEven;
-        const expected = 100 * (p * q.decimal - 1);
-        const stake = edge > 0.05 ? 100 : 0;
-        const realized = stake === 0 ? 0 : q.norwayWon90 ? stake * (q.decimal - 1) : -stake;
-        return { ...q, p, breakEven, edge, expected, stake, realized };
-      });
-      const signed = n => `${n >= 0 ? '+' : '−'}$${Math.abs(n).toFixed(0)}`;
-      $('#value-rows').innerHTML = ledgers.map(q => `<tr><td>${q.opponent}</td><td><a href="${q.url}">+${q.american}</a><small> · ${q.quoteDate}</small></td><td>${pct(q.breakEven)}</td><td>${pct(q.p)}</td><td>${q.edge >= 0 ? '+' : '−'}${pct(Math.abs(q.edge))}</td><td>${signed(q.expected)}</td><td class="${q.stake ? 'signal' : 'abstain'}">${q.stake ? '$100 signal' : 'Abstain'}</td></tr>`).join('');
-      $('#settlement-rows').innerHTML = ledgers.map(q => `<div class="settlement-row"><span>${q.opponent} · ${q.regulation} after 90 minutes</span><span>${q.stake ? '$100 stake' : 'No bet'}</span><b>${q.stake ? signed(q.realized) : '$0'}</b></div>`).join('');
-      const spent = ledgers.reduce((sum, q) => sum + q.stake, 0);
-      const net = ledgers.reduce((sum, q) => sum + q.realized, 0);
-      $('#settlement-summary').textContent = `Under these assumptions: $${spent} staked across ${spent / 100} bets; ${signed(net)} realized net (${spent ? Math.round(net / spent * 100) : 0}% return on stakes). This is a tiny retrospective illustration, not a validated edge.`;
+      $('#value-rows').innerHTML = data.marketOdds.map(q => {
+        const p = base.games[q.opponent]['Norway win'], be = 1/q.decimal, edge = p-be;
+        return `<tr><td>${q.opponent}</td><td><a href="${q.url}">+${q.american}</a><small> · ${q.quoteDate}</small></td><td>${pct(be)}</td><td>${pct(p)}</td><td>${edge>=0?'+':'−'}${(Math.abs(edge)*100).toFixed(1)} pp</td></tr>`;
+      }).join('');
       const range = data.scenarios.map(s => s.games[state.opponent]['Norway win']);
       const lo = Math.min(...range), hi = Math.max(...range);
-      $('#change-note').textContent = `Across the nine displayed settings, Norway’s one-match chance against ${state.opponent} ranges from ${pct(lo)} to ${pct(hi)}. The current setting gives ${pct(win)}. This is sensitivity, not a confidence interval.`;
+      $('#change-note').textContent = `Across the nine displayed settings, Norway’s one-match chance against ${state.opponent} ranges from ${pct(lo)} to ${pct(hi)}. The current setting gives ${pct(win)}. This range describes sensitivity to the model settings.`;
     }
     $('#opponent').addEventListener('change', event => { state.opponent = event.target.value; render(); });
     function bindButtons(container, attribute, key, convert) {
@@ -81,6 +79,8 @@
     }
     bindButtons('#friendly-controls', 'data-weight', 'friendlyWeight', Number);
     bindButtons('#age-controls', 'data-half', 'halfLife', Number);
+    document.querySelectorAll('#friendly-controls button, #age-controls button').forEach(b=>{const active=b.hasAttribute('data-weight')?Number(b.dataset.weight)===state.friendlyWeight:Number(b.dataset.half)===state.halfLife;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
+    renderValidation(data);
     render();
   }).catch(error => {
     console.error(error);
