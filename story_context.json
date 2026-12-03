@@ -1,0 +1,119 @@
+{
+  "qualifiers": [
+    {
+      "date": "Mar 22, 2025",
+      "opponent": "Moldova",
+      "for": 5,
+      "against": 0
+    },
+    {
+      "date": "Mar 25, 2025",
+      "opponent": "Israel",
+      "for": 4,
+      "against": 2
+    },
+    {
+      "date": "Jun 06, 2025",
+      "opponent": "Italy",
+      "for": 3,
+      "against": 0
+    },
+    {
+      "date": "Jun 09, 2025",
+      "opponent": "Estonia",
+      "for": 1,
+      "against": 0
+    },
+    {
+      "date": "Sep 09, 2025",
+      "opponent": "Moldova",
+      "for": 11,
+      "against": 1
+    },
+    {
+      "date": "Oct 11, 2025",
+      "opponent": "Israel",
+      "for": 5,
+      "against": 0
+    },
+    {
+      "date": "Nov 13, 2025",
+      "opponent": "Estonia",
+      "for": 4,
+      "against": 1
+    },
+    {
+      "date": "Nov 16, 2025",
+      "opponent": "Italy",
+      "for": 4,
+      "against": 1
+    }
+  ],
+  "results": [
+    {
+      "date": "Jun 16",
+      "opponent": "Iraq",
+      "for": 4,
+      "against": 1
+    },
+    {
+      "date": "Jun 22",
+      "opponent": "Senegal",
+      "for": 3,
+      "against": 2
+    },
+    {
+      "date": "Jun 26",
+      "opponent": "France",
+      "for": 1,
+      "against": 4
+    },
+    {
+      "date": "Jun 30",
+      "opponent": "Ivory Coast",
+      "for": 2,
+      "against": 1
+    },
+    {
+      "date": "Jul 05",
+      "opponent": "Brazil",
+      "for": 2,
+      "against": 1
+    },
+    {
+      "date": "Jul 11",
+      "opponent": "England",
+      "for": 1,
+      "against": 2
+    }
+  ],
+  "marketOdds": [
+    {
+      "opponent": "Ivory Coast",
+      "american": 105,
+      "decimal": 2.05,
+      "quoteDate": "June 27, 2026",
+      "url": "https://dknetwork.draftkings.com/2026/06/27/opening-odds-for-ivory-coast-vs-norway-in-the-fifa-2026-world-cup/",
+      "regulation": "Norway win",
+      "norwayWon90": true
+    },
+    {
+      "opponent": "Brazil",
+      "american": 310,
+      "decimal": 4.1,
+      "quoteDate": "June 30, 2026",
+      "url": "https://dknetwork.draftkings.com/2026/06/30/world-cup-2026-brazil-vs-norway-odds/",
+      "regulation": "Norway win",
+      "norwayWon90": true
+    },
+    {
+      "opponent": "England",
+      "american": 280,
+      "decimal": 3.8,
+      "quoteDate": "July 6, 2026",
+      "url": "https://dknetwork.draftkings.com/2026/07/05/world-cup-2026-norway-vs-england-opening-odds/",
+      "regulation": "1\u20131 draw",
+      "norwayWon90": false
+    }
+  ]
+}
